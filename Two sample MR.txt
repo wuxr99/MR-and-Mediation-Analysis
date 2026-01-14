@@ -1,0 +1,55 @@
+#library
+library(TwoSampleMR)
+library(ggplot2)
+library(foreach)
+setwd("/Volumes/sxkrteam/GM473_INF91")
+
+#Two-sample MR analysis
+#IVW and Maximum likelihood methods
+harm_rt <- read.csv("harmonise.csv",header = T, sep = "," )
+mr_result<- mr(harm_rt,method_list=c("mr_two_sample_ml","mr_ivw"))
+result_all=rbind(result_all,cbind(id=i,pval=mr_result$pval[2]))
+if (mr_result$pval[2]<0.05){
+  result=rbind(result,cbind(id=i,pvalue=mr_result$pval[2])) 
+  
+#MR.RAPS method
+library(mr.raps)
+attach(harm_rt)
+res <- mr.raps(beta.exposure, beta.outcome, se.exposure, se.outcome)
+detach(harm_rt)
+mr_result <- rbind(mr_result,cbind(id.exposure=mr_result$id.exposure[1],id.outcome=mr_result$id.outcome[1],
+                                     outcome=mr_result$outcome[1],exposure=mr_result$exposure[1],
+                                     method="MR.RAPS",nsnp=mr_result$nsnp[1],b=res$beta.hat,se=res$beta.se,pval=res$beta.p.value))
+  
+  
+  
+#BWMR method
+source("D:/Software/R/R-4.3.1/library/BWMR_updated.R") 
+myBWMR <- BWMR(gammahat = harm_rt$beta.exposure,
+                 Gammahat = harm_rt$beta.outcome,
+                 sigmaX = harm_rt$se.exposure,
+                 sigmaY = harm_rt$se.outcome) 
+  
+  
+mr_result <- rbind(mr_result,cbind(id.exposure=mr_result$id.exposure[1],id.outcome=mr_result$id.outcome[1],
+                                     outcome=mr_result$outcome[1],exposure=mr_result$exposure[1],
+                                     method="BMWR",nsnp=mr_result$nsnp[1],b=myBWMR$beta,se=myBWMR$se_beta,pval=myBWMR$P_value))
+#transfer the data to numeric type
+mr_result[,c(6:ncol(mr_result))] <- as.numeric(unlist(mr_result[,c(6:ncol(mr_result))]))
+result_or=generate_odds_ratios(mr_result)
+filename=paste0("result/",i)
+dir.create(filename) 
+write.csv(harm_rt, file =paste0(filename,"/harmonise.csv"),row.names = F,quote = F)
+write.csv(result_or,file =paste0(filename,"/OR.csv"),row.names = F,quote = F)
+}
+
+write.csv(result,"result_sig.csv",quote = F,row.names = F)
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,45 @@
+#install packages
+install.packages("devtools")
+devtools::install_github("MRCIEU/TwoSampleMR")
+install.packages("ggplot2")
+
+#library
+library(TwoSampleMR)
+library(ggplot2)
+library(foreach)
+setwd("/Volumes/sxkrteam/GM473_INF91/1_getGM")
+
+#IV selection
+i="GCST90032279"
+expo_rt<- read.table("expo_rt_out.txt",header = T,sep = "\t")
+expo_rt$samplesize.exposure=40234
+outc_rt <- read_outcome_data(
+  snps = expo_rt$SNP,
+  filename = paste0(i,".txt.gz"),
+  sep = "\t",
+  snp_col = "rsids2",
+  beta_col = "beta",
+  se_col = "standard_error",
+  effect_allele_col = "effect_allele",
+  other_allele_col = "other_allele",
+  eaf_col = "effect_allele_frequency",
+  pval_col = "p_value")
+
+harm_rt <- harmonise_data(
+  exposure_dat =  expo_rt, 
+  outcome_dat = outc_rt,action=2)
+harm_rt$R2 <- (2 * (harm_rt$beta.exposure^2) * harm_rt$eaf.exposure * (1 - harm_rt$eaf.exposure)) /
+  (2 * (harm_rt$beta.exposure^2) * harm_rt$eaf.exposure * (1 - harm_rt$eaf.exposure) +
+     2 * harm_rt$samplesize.exposure*harm_rt$eaf.exposure * (1 - harm_rt$eaf.exposure) * harm_rt$se.exposure^2)
+harm_rt$f <- harm_rt$R2 * (harm_rt$samplesize.exposure - 2) / (1 - harm_rt$R2)
+harm_rt$meanf<- mean( harm_rt$f)
+harm_rt<-harm_rt[harm_rt$f>10,]
+write.csv(harm_rt, file =paste0(filename,"/harmonise.csv"),row.names = F,quote = F)
+
+
+
+
+
+
+
+
